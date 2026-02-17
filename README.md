@@ -299,7 +299,7 @@ Each agent operates in isolation:
 <details>
 <summary><b>📖 Learn more about agents</b></summary>
 
-See [docs/AGENTS.md](docs/AGENTS.md) for:
+See [Agent Architecture](docs/02-design/agent-architecture.md) for:
 
 - Architecture details
 - Agent configuration
@@ -355,7 +355,7 @@ See [docs/AGENTS.md](docs/AGENTS.md) for:
 <details>
 <summary><b>📖 Learn more about the queue system</b></summary>
 
-See [docs/QUEUE.md](docs/QUEUE.md) for:
+See [Queue System Design](docs/02-design/queue-system-design.md) for:
 
 - Detailed message flow
 - Parallel processing explanation
@@ -487,7 +487,7 @@ Claude: "Don't forget to call mom!"
 # → Combined response sent back to user
 ```
 
-Teams support sequential chains (single handoff) and parallel fan-out (multiple teammate mentions). See [docs/TEAMS.md](docs/TEAMS.md) for details.
+Teams support sequential chains (single handoff) and parallel fan-out (multiple teammate mentions). See [Team Communication Design](docs/02-design/team-communication-design.md) for details.
 
 ### Cross-Device Access
 
@@ -500,14 +500,14 @@ All channels share agent conversations!
 
 ## 📚 Documentation
 
-- [AGENTS.md](docs/AGENTS.md) - Agent management and routing
-- [TEAMS.md](docs/TEAMS.md) - Team collaboration, chain execution, and visualizer
-- [QUEUE.md](docs/QUEUE.md) - Queue system and message flow
-- [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) - Common issues and solutions
+- [Agent Architecture](docs/02-design/agent-architecture.md) - Agent management and routing
+- [Team Communication Design](docs/02-design/team-communication-design.md) - Team collaboration, chain execution, and visualizer
+- [Queue System Design](docs/02-design/queue-system-design.md) - Queue system and message flow
+- [Troubleshooting Guide](docs/04-build/troubleshooting-guide.md) - Common issues and solutions
 
 ## 🐛 Troubleshooting
 
-See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for detailed solutions.
+See [Troubleshooting Guide](docs/04-build/troubleshooting-guide.md) for detailed solutions.
 
 **Quick fixes:**
 

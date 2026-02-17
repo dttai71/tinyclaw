@@ -1,4 +1,13 @@
-# Teams
+# Team Communication Design
+
+**SDLC Version**: 6.0.6
+**Stage**: 02 - DESIGN
+**Status**: Active
+**Authority**: CTO Approved
+
+---
+
+<!-- Originally: docs/TEAMS.md -->
 
 Teams are named groups of agents that collaborate by passing messages to each other. When an agent responds with `[@teammate: message]` mentions, those become new messages in the queue, processed naturally by each agent's own promise chain. No central orchestrator — agents communicate directly.
 
@@ -37,7 +46,7 @@ User: "@dev fix the auth bug"
 5. If an agent's response mentions more teammates, those become new messages too
 6. When all branches resolve (`pending === 0`), responses are aggregated and sent to the user
 
-For detailed message patterns (fan-out, backflow, cross-talk, shared context), see [MESSAGE-PATTERNS.md](MESSAGE-PATTERNS.md).
+For detailed message patterns (fan-out, backflow, cross-talk, shared context), see [Message Pattern Architecture](message-pattern-architecture.md).
 
 ### Team Context Auto-Detection
 
@@ -90,7 +99,7 @@ When using bare mentions, only the first valid teammate is matched and the full 
 
 ## Message Patterns
 
-See [MESSAGE-PATTERNS.md](MESSAGE-PATTERNS.md) for detailed documentation on:
+See [Message Pattern Architecture](message-pattern-architecture.md) for detailed documentation on:
 
 - **Sequential handoff** — one agent mentions one teammate
 - **Fan-out** — one agent mentions multiple teammates (parallel)
@@ -201,7 +210,7 @@ tinyclaw team visualize dev
 
 ## See Also
 
-- [MESSAGE-PATTERNS.md](MESSAGE-PATTERNS.md) - Message flow patterns, shared context, pending indicators
-- [AGENTS.md](AGENTS.md) - Agent configuration and management
-- [QUEUE.md](QUEUE.md) - Queue system and message processing
+- [Message Pattern Architecture](message-pattern-architecture.md) - Message flow patterns, shared context, pending indicators
+- [Agent Architecture](agent-architecture.md) - Agent configuration and management
+- [Queue System Design](queue-system-design.md) - Queue system and message processing
 - [README.md](../README.md) - Main project documentation

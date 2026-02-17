@@ -1,4 +1,13 @@
-# Agents
+# Agent Architecture
+
+**SDLC Version**: 6.0.6
+**Stage**: 02 - DESIGN
+**Status**: Active
+**Authority**: CTO Approved
+
+---
+
+<!-- Originally: docs/AGENTS.md -->
 
 TinyClaw supports running multiple AI agents simultaneously, each with its own isolated workspace, configuration, and conversation state. This allows you to have specialized agents for different tasks while maintaining complete isolation.
 
@@ -64,8 +73,8 @@ When a message arrives, the queue processor parses it for routing:
 
 ```typescript
 // User sends: "@coder fix the authentication bug"
-const routing = parseAgentRouting(rawMessage, agents);
-// Result: { agentId: "coder", message: "fix the authentication bug" }
+const routing = parseAgentRouting(rawMessage, agents, teams);
+// Result: { agentId: "coder", message: "fix the authentication bug", isTeam?: boolean }
 ```
 
 **Routing Rules:**
@@ -495,7 +504,7 @@ response = "Here's the diagram [send_file: /path/to/diagram.png]";
 
 ## Troubleshooting
 
-For detailed troubleshooting of agent-related issues, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+For detailed troubleshooting of agent-related issues, see [Troubleshooting Guide](../04-build/troubleshooting-guide.md).
 
 **Quick reference:**
 

@@ -1,4 +1,13 @@
-# Message Patterns
+# Message Pattern Architecture
+
+**SDLC Version**: 6.0.6
+**Stage**: 02 - DESIGN
+**Status**: Active
+**Authority**: CTO Approved
+
+---
+
+<!-- Originally: docs/MESSAGE-PATTERNS.md -->
 
 Team communication in TinyClaw uses an actor model: each agent has its own mailbox (per-agent promise chain), communicates only by sending messages (queue files), and processes one message at a time. There is no central orchestrator.
 
@@ -146,7 +155,7 @@ Each team interaction creates a `Conversation` object in memory:
 | `pending` | In-flight message count. Incremented when a mention is enqueued, decremented when an agent finishes processing. |
 | `responses[]` | All agent responses collected in order of completion. |
 | `files` | Accumulated `[send_file:]` paths from all agents. |
-| `totalMessages` | Counter for loop protection (max 15). |
+| `totalMessages` | Counter for loop protection (max 50). |
 | `outgoingMentions` | How many mentions each agent sent (for future batch-read support). |
 
 ### Completion
@@ -161,7 +170,7 @@ On completion:
 
 ### Loop protection
 
-`totalMessages` is capped at 15. When reached, no further mentions are enqueued and active branches resolve naturally.
+`totalMessages` is capped at 50 (`MAX_CONVERSATION_MESSAGES`). When reached, no further mentions are enqueued and active branches resolve naturally.
 
 ## Comparison with chain model (previous)
 

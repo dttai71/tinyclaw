@@ -1,4 +1,13 @@
-# Troubleshooting
+# Troubleshooting Guide
+
+**SDLC Version**: 6.0.6
+**Stage**: 04 - BUILD
+**Status**: Active
+**Authority**: CTO Approved
+
+---
+
+<!-- Originally: docs/TROUBLESHOOTING.md -->
 
 Common issues and solutions for TinyClaw.
 

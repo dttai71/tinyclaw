@@ -1,4 +1,13 @@
-# Queue System
+# Queue System Design
+
+**SDLC Version**: 6.0.6
+**Stage**: 02 - DESIGN
+**Status**: Active
+**Authority**: CTO Approved
+
+---
+
+<!-- Originally: docs/QUEUE.md -->
 
 TinyClaw uses a file-based queue system to coordinate message processing across multiple channels and agents. This document explains how it works.
 
@@ -375,10 +384,9 @@ Failed messages:
 
 ### Stale Messages
 
-Old messages in `processing/` (crashed mid-process):
-- Automatically picked up on restart
-- Re-processed from scratch
-- Original in `incoming/` is moved again
+Orphaned files in `processing/` (from crash mid-process):
+- On startup, `recoverOrphanedFiles()` moves them back to `incoming/` via `fs.renameSync`
+- They are then re-processed from scratch on the next poll cycle
 
 ## Performance
 
@@ -498,6 +506,6 @@ Add metrics:
 
 ## See Also
 
-- [AGENTS.md](AGENTS.md) - Agent configuration and management
+- [Agent Architecture](agent-architecture.md) - Agent configuration and management
 - [README.md](../README.md) - Main project documentation
 - [src/queue-processor.ts](../src/queue-processor.ts) - Implementation

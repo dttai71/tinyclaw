@@ -32,6 +32,20 @@ npm run build
 - `.agents/skills/` - Agent skill definitions
 - `docs/` - Documentation
 
+## Documentation Standards
+
+This project follows SDLC Enterprise Framework v6.0.6 (LITE tier). When adding documentation:
+
+- Place docs in the appropriate stage folder under `docs/`:
+  - `00-foundation/` - Why the project exists
+  - `01-planning/` - Requirements and user stories
+  - `02-design/` - Architecture and design decisions
+  - `03-integrate/` - API contracts and integrations
+  - `04-build/` - Development guides
+- Use kebab-case for filenames: `my-feature-design.md`
+- Do NOT put dates, sprint numbers, or versions in filenames
+- See `docs/README.md` for the full documentation index
+
 ## Submitting Changes
 
 1. Fork the repo and create a branch from `main`

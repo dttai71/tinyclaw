@@ -1,4 +1,13 @@
-# TinyClaw Installation Guide
+# Installation Guide
+
+**SDLC Version**: 6.0.6
+**Stage**: 04 - BUILD
+**Status**: Active
+**Authority**: CTO Approved
+
+---
+
+<!-- Originally: docs/INSTALL.md -->
 
 ## Quick Install (Recommended)
 
