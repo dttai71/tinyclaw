@@ -25,8 +25,9 @@ export function copyDirSync(src: string, dest: string): void {
 /**
  * Ensure agent directory exists with template files copied from TINYCLAW_HOME.
  * Creates directory if it doesn't exist and copies .claude/, heartbeat.md, and AGENTS.md.
+ * If agent has an sdlc_role and a matching template exists, uses the role-specific AGENTS.md.
  */
-export function ensureAgentDirectory(agentDir: string): void {
+export function ensureAgentDirectory(agentDir: string, agent?: AgentConfig): void {
     if (fs.existsSync(agentDir)) {
         return; // Directory already exists
     }
@@ -47,14 +48,20 @@ export function ensureAgentDirectory(agentDir: string): void {
         fs.copyFileSync(sourceHeartbeat, targetHeartbeat);
     }
 
-    // Copy AGENTS.md
-    const sourceAgents = path.join(SCRIPT_DIR, 'AGENTS.md');
+    // Copy AGENTS.md — prefer SDLC role-specific template if available
+    let sourceAgents = path.join(SCRIPT_DIR, 'AGENTS.md');
+    if (agent?.sdlc_role) {
+        const roleTemplate = path.join(SCRIPT_DIR, 'templates', 'agents', agent.sdlc_role, 'AGENTS.md');
+        if (fs.existsSync(roleTemplate)) {
+            sourceAgents = roleTemplate;
+        }
+    }
     const targetAgents = path.join(agentDir, 'AGENTS.md');
     if (fs.existsSync(sourceAgents)) {
         fs.copyFileSync(sourceAgents, targetAgents);
     }
 
-    // Copy AGENTS.md as .claude/CLAUDE.md
+    // Copy AGENTS.md as .claude/CLAUDE.md (uses same source — role-specific if available)
     if (fs.existsSync(sourceAgents)) {
         fs.mkdirSync(path.join(agentDir, '.claude'), { recursive: true });
         fs.copyFileSync(sourceAgents, path.join(agentDir, '.claude', 'CLAUDE.md'));

@@ -1,14 +1,20 @@
 export interface AgentConfig {
     name: string;
-    provider: string;       // 'anthropic' or 'openai'
-    model: string;           // e.g. 'sonnet', 'opus', 'gpt-5.3-codex'
+    provider: string;       // 'anthropic', 'openai', or 'ollama'
+    model: string;           // e.g. 'sonnet', 'opus', 'gpt-5.3-codex', 'llama3.2'
     working_directory: string;
+    // SDLC Framework v6.0.6 fields (optional, backward compatible)
+    sdlc_role?: SdlcRole;        // enforced by TypeScript at compile time
+    system_prompt?: string;      // Inline system prompt prepended via SYSTEM_CONTEXT.md
+    prompt_file?: string;        // Path to .md file used as system prompt
+    project_directory?: string;  // Shared project dir for team members
 }
 
 export interface TeamConfig {
     name: string;
     agents: string[];
     leader_agent: string;
+    description?: string;        // Human-readable purpose (SDLC stage coverage)
 }
 
 export interface ChainStep {
@@ -40,6 +46,9 @@ export interface Settings {
     teams?: Record<string, TeamConfig>;
     monitoring?: {
         heartbeat_interval?: number;
+    };
+    providers?: {
+        ollama?: { url?: string };  // e.g. 'https://api.nhatquangholding.com'
     };
 }
 
@@ -103,3 +112,17 @@ export const CODEX_MODEL_IDS: Record<string, string> = {
     'gpt-5.2': 'gpt-5.2',
     'gpt-5.3-codex': 'gpt-5.3-codex',
 };
+
+// Ollama uses model names directly — this maps friendly aliases
+export const OLLAMA_MODEL_IDS: Record<string, string> = {
+    'llama3.2': 'llama3.2',
+    'llama3.1': 'llama3.1',
+    'qwen3': 'qwen3',
+    'qwen3-coder': 'qwen3-coder:30b',
+    'codellama': 'codellama',
+    'deepseek-coder-v2': 'deepseek-coder-v2',
+};
+
+// Valid SDLC roles for Framework v6.0.6
+export const SDLC_ROLES = ['pm', 'architect', 'coder', 'reviewer', 'tester', 'devops'] as const;
+export type SdlcRole = typeof SDLC_ROLES[number];

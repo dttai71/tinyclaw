@@ -2,15 +2,20 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { AgentConfig, TeamConfig } from './types';
-import { SCRIPT_DIR, resolveClaudeModel, resolveCodexModel } from './config';
+import { SCRIPT_DIR, resolveClaudeModel, resolveCodexModel, resolveOllamaModel, getSettings } from './config';
 import { log } from './logging';
 import { ensureAgentDirectory, updateAgentTeammates } from './agent-setup';
 
-export async function runCommand(command: string, args: string[], cwd?: string): Promise<string> {
+export async function runCommand(command: string, args: string[], cwd?: string, stdinData?: string): Promise<string> {
     return new Promise((resolve, reject) => {
+        // Unset CLAUDECODE so Claude CLI can run outside a Claude Code session
+        const env = { ...process.env };
+        delete env['CLAUDECODE'];
+
         const child = spawn(command, args, {
             cwd: cwd || SCRIPT_DIR,
-            stdio: ['ignore', 'pipe', 'pipe'],
+            stdio: ['pipe', 'pipe', 'pipe'],
+            env,
         });
 
         let stdout = '';
@@ -40,6 +45,11 @@ export async function runCommand(command: string, args: string[], cwd?: string):
             const errorMessage = stderr.trim() || `Command exited with code ${code}`;
             reject(new Error(errorMessage));
         });
+
+        if (stdinData !== undefined) {
+            child.stdin!.write(stdinData);
+        }
+        child.stdin!.end();
     });
 }
 
@@ -59,7 +69,7 @@ export async function invokeAgent(
     // Ensure agent directory exists with config files
     const agentDir = path.join(workspacePath, agentId);
     const isNewAgent = !fs.existsSync(agentDir);
-    ensureAgentDirectory(agentDir);
+    ensureAgentDirectory(agentDir, agent);
     if (isNewAgent) {
         log('INFO', `Initialized agent directory with config files: ${agentDir}`);
     }
@@ -74,12 +84,61 @@ export async function invokeAgent(
             : path.join(workspacePath, agent.working_directory))
         : agentDir;
 
+    // --- SDLC v6.0.6: System prompt injection ---
+    // Write system prompt to SYSTEM_CONTEXT.md in agent's working dir (picked up via CLAUDE.md context)
+    const promptFile = agent.prompt_file
+        ? (path.isAbsolute(agent.prompt_file) ? agent.prompt_file : path.join(workingDir, agent.prompt_file))
+        : null;
+    const promptContent = agent.system_prompt
+        ?? (promptFile && fs.existsSync(promptFile) ? fs.readFileSync(promptFile, 'utf8') : undefined);
+    if (promptContent) {
+        const contextPath = path.join(workingDir, 'SYSTEM_CONTEXT.md');
+        fs.writeFileSync(contextPath, promptContent);
+    }
+
+    // --- SDLC v6.0.6: Inject project_directory context ---
+    // If agent has a shared project_directory, prepend project path context to message
+    let effectiveMessage = message;
+    if (agent.project_directory) {
+        const projDir = path.isAbsolute(agent.project_directory)
+            ? agent.project_directory
+            : path.join(workspacePath, agent.project_directory);
+        if (fs.existsSync(projDir)) {
+            effectiveMessage = `[Project Directory: ${projDir}]\n\n${message}`;
+        }
+    }
+
     const provider = agent.provider || 'anthropic';
 
-    if (provider === 'openai') {
-        log('INFO', `Using Codex CLI (agent: ${agentId})`);
+    if (provider === 'ollama') {
+        // --- Ollama (local models) ---
+        log('INFO', `Using Ollama provider (agent: ${agentId})`);
+        const modelId = resolveOllamaModel(agent.model);
+        const ollamaUrl = process.env.OLLAMA_URL || getSettings()?.providers?.ollama?.url || 'http://localhost:11434';
 
-        const shouldResume = !shouldReset;
+        try {
+            const response = await fetch(`${ollamaUrl}/api/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: modelId,
+                    messages: [{ role: 'user', content: effectiveMessage }],
+                    stream: false,
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Ollama API error: ${response.status} ${response.statusText}`);
+            }
+
+            const data = await response.json() as { message?: { content?: string } };
+            return data?.message?.content || 'Sorry, I could not generate a response from Ollama.';
+        } catch (err) {
+            log('ERROR', `Ollama invocation failed: ${(err as Error).message}`);
+            throw err;
+        }
+    } else if (provider === 'openai') {
+        log('INFO', `Using Codex CLI (agent: ${agentId})`);
 
         if (shouldReset) {
             log('INFO', `🔄 Resetting Codex conversation for agent: ${agentId}`);
@@ -87,19 +146,16 @@ export async function invokeAgent(
 
         const modelId = resolveCodexModel(agent.model);
         const codexArgs = ['exec'];
-        if (shouldResume) {
-            codexArgs.push('resume', '--last');
-        }
         if (modelId) {
             codexArgs.push('--model', modelId);
         }
-        codexArgs.push('--skip-git-repo-check', '--dangerously-bypass-approvals-and-sandbox', '--json', message);
-
-        const codexOutput = await runCommand('codex', codexArgs, workingDir);
+        codexArgs.push('--skip-git-repo-check', '--dangerously-bypass-approvals-and-sandbox', '--json');
+        codexArgs.push(effectiveMessage);
+        const rawOutput = await runCommand('codex', codexArgs, workingDir);
 
         // Parse JSONL output and extract final agent_message
         let response = '';
-        const lines = codexOutput.trim().split('\n');
+        const lines = rawOutput.trim().split('\n');
         for (const line of lines) {
             try {
                 const json = JSON.parse(line);
@@ -130,7 +186,7 @@ export async function invokeAgent(
         if (continueConversation) {
             claudeArgs.push('-c');
         }
-        claudeArgs.push('-p', message);
+        claudeArgs.push('-p', effectiveMessage);
 
         return await runCommand('claude', claudeArgs, workingDir);
     }

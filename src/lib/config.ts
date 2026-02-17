@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { jsonrepair } from 'jsonrepair';
-import { Settings, AgentConfig, TeamConfig, CLAUDE_MODEL_IDS, CODEX_MODEL_IDS } from './types';
+import { Settings, AgentConfig, TeamConfig, CLAUDE_MODEL_IDS, CODEX_MODEL_IDS, OLLAMA_MODEL_IDS } from './types';
 
 export const SCRIPT_DIR = path.resolve(__dirname, '../..');
 const _localTinyclaw = path.join(SCRIPT_DIR, '.tinyclaw');
@@ -117,4 +117,11 @@ export function resolveClaudeModel(model: string): string {
  */
 export function resolveCodexModel(model: string): string {
     return CODEX_MODEL_IDS[model] || model || '';
+}
+
+/**
+ * Resolve the model ID for Ollama (local).
+ */
+export function resolveOllamaModel(model: string): string {
+    return OLLAMA_MODEL_IDS[model] || model || '';
 }
