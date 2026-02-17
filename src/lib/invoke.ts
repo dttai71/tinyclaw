@@ -26,7 +26,9 @@ import { SCRIPT_DIR, resolveClaudeModel, resolveCodexModel, resolveOllamaModel, 
 import { log } from './logging';
 import { ensureAgentDirectory, updateAgentTeammates } from './agent-setup';
 
-export async function runCommand(command: string, args: string[], cwd?: string, stdinData?: string): Promise<string> {
+const DEFAULT_AGENT_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+export async function runCommand(command: string, args: string[], cwd?: string, stdinData?: string, timeoutMs: number = DEFAULT_AGENT_TIMEOUT_MS): Promise<string> {
     return new Promise((resolve, reject) => {
         // Unset CLAUDECODE so Claude CLI can run outside a Claude Code session
         const env = { ...process.env };
@@ -40,6 +42,14 @@ export async function runCommand(command: string, args: string[], cwd?: string, 
 
         let stdout = '';
         let stderr = '';
+        let settled = false;
+
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            child.kill('SIGKILL');
+            reject(new Error(`Agent timed out after ${timeoutMs / 1000}s`));
+        }, timeoutMs);
 
         child.stdout.setEncoding('utf8');
         child.stderr.setEncoding('utf8');
@@ -53,10 +63,16 @@ export async function runCommand(command: string, args: string[], cwd?: string, 
         });
 
         child.on('error', (error) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
             reject(error);
         });
 
         child.on('close', (code) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
             if (code === 0) {
                 resolve(stdout);
                 return;

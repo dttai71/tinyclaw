@@ -207,6 +207,7 @@ function completeConversation(conv: Conversation): void {
     const responseData: ResponseData = {
         channel: conv.channel,
         sender: conv.sender,
+        senderId: conv.senderId,
         message: responseMessage,
         originalMessage: conv.originalMessage,
         timestamp: Date.now(),
@@ -379,6 +380,7 @@ async function processMessage(messageFile: string): Promise<void> {
             const responseData: ResponseData = {
                 channel,
                 sender,
+                senderId: messageData.senderId,
                 message: responseMessage,
                 originalMessage: rawMessage,
                 timestamp: Date.now(),
@@ -413,6 +415,7 @@ async function processMessage(messageFile: string): Promise<void> {
                 id: convId,
                 channel,
                 sender,
+                senderId: messageData.senderId,
                 originalMessage: rawMessage,
                 messageId,
                 pending: 1, // this initial message

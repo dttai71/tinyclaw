@@ -51,10 +51,11 @@ export function extractTeammateMentions(
 
     // Tag format: [@agent_id: message] or [@agent1,agent2: message]
     const tagRegex = /\[@(\S+?):\s*([\s\S]*?)\]/g;
+    // Pre-compute sharedContext once (before the loop) to avoid resetting tagRegex.lastIndex
+    // inside the loop via response.replace(tagRegex, ...) which would cause an infinite loop.
+    const sharedContext = response.replace(/\[@\S+?:\s*[\s\S]*?\]/g, '').trim();
     let tagMatch: RegExpExecArray | null;
     while ((tagMatch = tagRegex.exec(response)) !== null) {
-        // Strip all [@teammate: ...] tags from the full response to get shared context
-        const sharedContext = response.replace(tagRegex, '').trim();
         const directMessage = tagMatch[2].trim();
         const fullMessage = sharedContext
             ? `${sharedContext}\n\n------\n\nDirected to you:\n${directMessage}`

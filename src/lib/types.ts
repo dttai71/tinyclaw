@@ -70,6 +70,7 @@ export interface Conversation {
     id: string;
     channel: string;
     sender: string;
+    senderId?: string; // persisted for delivery after restart
     originalMessage: string;
     messageId: string;
     pending: number;
@@ -86,6 +87,7 @@ export interface Conversation {
 export interface ResponseData {
     channel: string;
     sender: string;
+    senderId?: string; // persisted so response can be delivered after restart
     message: string;
     originalMessage: string;
     timestamp: number;
