@@ -120,14 +120,16 @@ else
     # OpenAI models
     echo "Which OpenAI model?"
     echo ""
-    echo "  1) GPT-5.3 Codex  (recommended)"
+    echo "  1) GPT-5.1  (recommended)"
     echo "  2) GPT-5.2"
+    echo "  3) GPT-5.3 Codex"
     echo ""
-    read -rp "Choose [1-2]: " MODEL_CHOICE
+    read -rp "Choose [1-3]: " MODEL_CHOICE
 
     case "$MODEL_CHOICE" in
-        1) MODEL="gpt-5.3-codex" ;;
+        1) MODEL="gpt-5.1" ;;
         2) MODEL="gpt-5.2" ;;
+        3) MODEL="gpt-5.3-codex" ;;
         *)
             echo -e "${RED}Invalid choice${NC}"
             exit 1
@@ -231,11 +233,12 @@ if [[ "$SETUP_AGENTS" =~ ^[yY] ]]; then
                 *) NEW_MODEL="sonnet" ;;
             esac
         else
-            echo "  Model: 1) GPT-5.3 Codex  2) GPT-5.2"
-            read -rp "  Choose [1-2, default: 1]: " NEW_MODEL_CHOICE
+            echo "  Model: 1) GPT-5.1  2) GPT-5.2  3) GPT-5.3 Codex"
+            read -rp "  Choose [1-3, default: 1]: " NEW_MODEL_CHOICE
             case "$NEW_MODEL_CHOICE" in
                 2) NEW_MODEL="gpt-5.2" ;;
-                *) NEW_MODEL="gpt-5.3-codex" ;;
+                3) NEW_MODEL="gpt-5.3-codex" ;;
+                *) NEW_MODEL="gpt-5.1" ;;
             esac
         fi
 
