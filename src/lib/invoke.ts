@@ -1,6 +1,11 @@
 import { spawn } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+
+function expandTilde(p: string): string {
+    return p.startsWith('~/') || p === '~' ? os.homedir() + p.slice(1) : p;
+}
 import { AgentConfig, TeamConfig } from './types';
 import { SCRIPT_DIR, resolveClaudeModel, resolveCodexModel, resolveOllamaModel, getSettings } from './config';
 import { log } from './logging';
@@ -78,19 +83,21 @@ export async function invokeAgent(
     updateAgentTeammates(agentDir, agentId, agents, teams);
 
     // Resolve working directory
-    const workingDir = agent.working_directory
-        ? (path.isAbsolute(agent.working_directory)
-            ? agent.working_directory
-            : path.join(workspacePath, agent.working_directory))
+    const rawWorkingDir = agent.working_directory ? expandTilde(agent.working_directory) : '';
+    const workingDir = rawWorkingDir
+        ? (path.isAbsolute(rawWorkingDir) ? rawWorkingDir : path.join(workspacePath, rawWorkingDir))
         : agentDir;
 
     // --- SDLC v6.0.6: System prompt injection ---
     // Write system prompt to SYSTEM_CONTEXT.md in agent's working dir (picked up via CLAUDE.md context)
     const promptFile = agent.prompt_file
-        ? (path.isAbsolute(agent.prompt_file) ? agent.prompt_file : path.join(workingDir, agent.prompt_file))
+        ? (expandTilde(agent.prompt_file))
+        : null;
+    const resolvedPromptFile = promptFile
+        ? (path.isAbsolute(promptFile) ? promptFile : path.join(workingDir, promptFile))
         : null;
     const promptContent = agent.system_prompt
-        ?? (promptFile && fs.existsSync(promptFile) ? fs.readFileSync(promptFile, 'utf8') : undefined);
+        ?? (resolvedPromptFile && fs.existsSync(resolvedPromptFile) ? fs.readFileSync(resolvedPromptFile, 'utf8') : undefined);
     if (promptContent) {
         const contextPath = path.join(workingDir, 'SYSTEM_CONTEXT.md');
         fs.writeFileSync(contextPath, promptContent);
@@ -100,9 +107,10 @@ export async function invokeAgent(
     // If agent has a shared project_directory, prepend project path context to message
     let effectiveMessage = message;
     if (agent.project_directory) {
-        const projDir = path.isAbsolute(agent.project_directory)
-            ? agent.project_directory
-            : path.join(workspacePath, agent.project_directory);
+        const rawProjDir = expandTilde(agent.project_directory);
+        const projDir = path.isAbsolute(rawProjDir)
+            ? rawProjDir
+            : path.join(workspacePath, rawProjDir);
         if (fs.existsSync(projDir)) {
             effectiveMessage = `[Project Directory: ${projDir}]\n\n${message}`;
         }
