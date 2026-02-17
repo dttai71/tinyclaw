@@ -152,6 +152,82 @@ sdlc_init() {
     fi
 }
 
+# ─── sdlc reinit ─────────────────────────────────────────────────────────────
+
+sdlc_reinit() {
+    if [ ! -f "$SETTINGS_FILE" ]; then
+        echo -e "${RED}No settings file found. Run 'tinyclaw setup' first.${NC}"
+        return 1
+    fi
+
+    local target_agent="${1:-}"
+    local workspace
+    workspace=$(jq -r '.workspace.path // ""' "$SETTINGS_FILE" 2>/dev/null)
+    workspace="${workspace/#\~/$HOME}"
+
+    # Collect agents to reinit
+    local agent_ids
+    if [ -n "$target_agent" ]; then
+        # Validate agent exists
+        if ! jq -e ".agents[\"$target_agent\"]" "$SETTINGS_FILE" &>/dev/null; then
+            echo -e "${RED}Agent '$target_agent' not found in settings.json${NC}"
+            return 1
+        fi
+        agent_ids="$target_agent"
+    else
+        agent_ids=$(jq -r '.agents | keys[]' "$SETTINGS_FILE" 2>/dev/null)
+    fi
+
+    echo -e "${BLUE}TinyClaw SDLC Reinit — applying role templates to agent directories${NC}"
+    echo ""
+
+    while IFS= read -r agent_id; do
+        local role working_dir
+        role=$(jq -r ".agents[\"$agent_id\"].sdlc_role // \"\"" "$SETTINGS_FILE" 2>/dev/null)
+        working_dir=$(jq -r ".agents[\"$agent_id\"].working_directory // \"\"" "$SETTINGS_FILE" 2>/dev/null)
+        working_dir="${working_dir/#\~/$HOME}"
+
+        # Resolve relative paths
+        if [[ "$working_dir" != /* ]]; then
+            working_dir="$workspace/$working_dir"
+        fi
+
+        if [ -z "$working_dir" ]; then
+            working_dir="$workspace/$agent_id"
+        fi
+
+        # Select template
+        local template_src="$SCRIPT_DIR/AGENTS.md"
+        if [ -n "$role" ]; then
+            local role_template="$SCRIPT_DIR/templates/agents/$role/AGENTS.md"
+            if [ -f "$role_template" ]; then
+                template_src="$role_template"
+            fi
+        fi
+
+        mkdir -p "$working_dir/.claude" "$working_dir/.tinyclaw"
+
+        if [ -f "$template_src" ]; then
+            cp "$template_src" "$working_dir/AGENTS.md"
+            cp "$template_src" "$working_dir/.claude/CLAUDE.md"
+        fi
+
+        if [ -f "$SCRIPT_DIR/heartbeat.md" ]; then
+            cp "$SCRIPT_DIR/heartbeat.md" "$working_dir/heartbeat.md"
+        fi
+
+        if [ -f "$SCRIPT_DIR/SOUL.md" ]; then
+            cp "$SCRIPT_DIR/SOUL.md" "$working_dir/.tinyclaw/SOUL.md"
+        fi
+
+        local role_label="${role:-(no role)}"
+        printf "  %-12s %-12s %s\\n" "$agent_id" "[$role_label]" "$working_dir"
+    done <<< "$agent_ids"
+
+    echo ""
+    echo -e "${GREEN}Done!${NC} Run 'tinyclaw sdlc status' to verify."
+}
+
 # ─── sdlc command dispatch ───────────────────────────────────────────────────
 
 sdlc_command() {
@@ -165,18 +241,25 @@ sdlc_command() {
         init)
             sdlc_init
             ;;
+        reinit)
+            shift
+            sdlc_reinit "$@"
+            ;;
         *)
-            echo "Usage: tinyclaw sdlc {status|roles|init}"
+            echo "Usage: tinyclaw sdlc {status|roles|init|reinit}"
             echo ""
             echo "Commands:"
-            echo "  status    Show agents with SDLC roles and active teams"
-            echo "  roles     List all 6 SDLC roles with stage and gate mapping"
-            echo "  init      Apply SDLC default agents/teams to settings.json"
+            echo "  status          Show agents with SDLC roles and active teams"
+            echo "  roles           List all 6 SDLC roles with stage and gate mapping"
+            echo "  init            Apply SDLC default agents/teams to settings.json"
+            echo "  reinit [agent]  Re-apply role templates to agent working directories"
             echo ""
             echo "Examples:"
             echo "  tinyclaw sdlc status"
             echo "  tinyclaw sdlc roles"
             echo "  tinyclaw sdlc init"
+            echo "  tinyclaw sdlc reinit           # reinit all agents"
+            echo "  tinyclaw sdlc reinit coder     # reinit specific agent"
             ;;
     esac
 }

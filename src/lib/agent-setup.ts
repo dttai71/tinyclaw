@@ -27,9 +27,9 @@ export function copyDirSync(src: string, dest: string): void {
  * Creates directory if it doesn't exist and copies .claude/, heartbeat.md, and AGENTS.md.
  * If agent has an sdlc_role and a matching template exists, uses the role-specific AGENTS.md.
  */
-export function ensureAgentDirectory(agentDir: string, agent?: AgentConfig): void {
-    if (fs.existsSync(agentDir)) {
-        return; // Directory already exists
+export function ensureAgentDirectory(agentDir: string, agent?: AgentConfig, force = false): void {
+    if (fs.existsSync(agentDir) && !force) {
+        return; // Directory already exists — skip unless reinit requested
     }
 
     fs.mkdirSync(agentDir, { recursive: true });
