@@ -23,3 +23,6 @@ dist/
 
 # SDLC Framework reference (local symlink)
 .sdlc-framework
+
+# Local Claude settings (may contain API keys)
+.claude/settings.local.json
