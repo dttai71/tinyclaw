@@ -99,8 +99,10 @@ start_daemon() {
     done
 
     # Write tokens to .env for the Node.js clients
+    # SEC-009: restrict to owner read/write only — prevents token theft on shared systems
     local env_file="$SCRIPT_DIR/.env"
     : > "$env_file"
+    chmod 600 "$env_file"
     for ch in "${ACTIVE_CHANNELS[@]}"; do
         local env_var="${CHANNEL_TOKEN_ENV[$ch]:-}"
         if [ -n "$env_var" ] && [ -n "${CHANNEL_TOKENS[$ch]:-}" ]; then

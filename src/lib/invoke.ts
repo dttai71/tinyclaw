@@ -6,6 +6,21 @@ import path from 'path';
 function expandTilde(p: string): string {
     return p.startsWith('~/') || p === '~' ? os.homedir() + p.slice(1) : p;
 }
+
+/**
+ * SEC-003: Validate that a resolved path stays within one of the allowed base directories.
+ * Prevents path traversal attacks via crafted working_directory / project_directory values.
+ * Returns the resolved path if safe, or null if the path escapes the allowed boundary.
+ */
+function validatePath(resolved: string, ...allowedBases: string[]): string | null {
+    for (const base of allowedBases) {
+        const normalizedBase = path.resolve(base);
+        if (resolved === normalizedBase || resolved.startsWith(normalizedBase + path.sep)) {
+            return resolved;
+        }
+    }
+    return null;
+}
 import { AgentConfig, TeamConfig } from './types';
 import { SCRIPT_DIR, resolveClaudeModel, resolveCodexModel, resolveOllamaModel, getSettings } from './config';
 import { log } from './logging';
@@ -82,11 +97,17 @@ export async function invokeAgent(
     // Update AGENTS.md with current teammate info
     updateAgentTeammates(agentDir, agentId, agents, teams);
 
-    // Resolve working directory
+    // Resolve working directory — SEC-003: validate path stays within homedir or workspacePath
     const rawWorkingDir = agent.working_directory ? expandTilde(agent.working_directory) : '';
-    const workingDir = rawWorkingDir
+    const candidateWorkingDir = rawWorkingDir
         ? (path.isAbsolute(rawWorkingDir) ? rawWorkingDir : path.join(workspacePath, rawWorkingDir))
         : agentDir;
+    const safeWorkingDir = validatePath(path.resolve(candidateWorkingDir), workspacePath, os.homedir());
+    if (!safeWorkingDir) {
+        log('ERROR', `[SEC] working_directory blocked — path escapes allowed boundary: ${rawWorkingDir}`);
+        throw new Error(`Agent ${agentId}: working_directory is outside allowed path boundary`);
+    }
+    const workingDir = safeWorkingDir;
 
     // --- SDLC v6.0.6: System prompt injection ---
     // Write system prompt to SYSTEM_CONTEXT.md in agent's working dir (picked up via CLAUDE.md context)
@@ -108,11 +129,15 @@ export async function invokeAgent(
     let effectiveMessage = message;
     if (agent.project_directory) {
         const rawProjDir = expandTilde(agent.project_directory);
-        const projDir = path.isAbsolute(rawProjDir)
-            ? rawProjDir
-            : path.join(workspacePath, rawProjDir);
-        if (fs.existsSync(projDir)) {
-            effectiveMessage = `[Project Directory: ${projDir}]\n\n${message}`;
+        const candidateProjDir = path.resolve(
+            path.isAbsolute(rawProjDir) ? rawProjDir : path.join(workspacePath, rawProjDir)
+        );
+        // SEC-003: validate project_directory stays within workspace or homedir
+        const safeProjDir = validatePath(candidateProjDir, workspacePath, os.homedir());
+        if (!safeProjDir) {
+            log('WARN', `[SEC] project_directory blocked — path escapes allowed boundary: ${rawProjDir}`);
+        } else if (fs.existsSync(safeProjDir)) {
+            effectiveMessage = `[Project Directory: ${safeProjDir}]\n\n${message}`;
         }
     }
 

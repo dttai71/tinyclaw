@@ -85,30 +85,52 @@ function buildUniqueFilePath(dir: string, preferredName: string): string {
     return candidate;
 }
 
+const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024; // 50 MB — SEC-010
+
 // Download a file from URL to local path
-function downloadFile(url: string, destPath: string): Promise<void> {
+function downloadFile(url: string, destPath: string, _redirectDepth = 0): Promise<void> {
+    if (_redirectDepth > 5) return Promise.reject(new Error('Too many redirects'));
     return new Promise((resolve, reject) => {
         const file = fs.createWriteStream(destPath);
-        const request = (url.startsWith('https') ? https.get(url, handleResponse) : http.get(url, handleResponse));
 
         function handleResponse(response: http.IncomingMessage): void {
             if (response.statusCode === 301 || response.statusCode === 302) {
                 const redirectUrl = response.headers.location;
                 if (redirectUrl) {
                     file.close();
-                    fs.unlinkSync(destPath);
-                    downloadFile(redirectUrl, destPath).then(resolve).catch(reject);
+                    fs.unlink(destPath, () => {});
+                    downloadFile(redirectUrl, destPath, _redirectDepth + 1).then(resolve).catch(reject);
                     return;
                 }
             }
+
+            // SEC-010: reject oversized files early via Content-Length header
+            const contentLength = parseInt(response.headers['content-length'] || '0', 10);
+            if (contentLength > MAX_DOWNLOAD_BYTES) {
+                response.destroy();
+                file.close();
+                fs.unlink(destPath, () => {});
+                reject(new Error(`File too large: ${contentLength} bytes (limit: ${MAX_DOWNLOAD_BYTES})`));
+                return;
+            }
+
+            // SEC-010: enforce limit while streaming
+            let received = 0;
+            response.on('data', (chunk: Buffer) => {
+                received += chunk.length;
+                if (received > MAX_DOWNLOAD_BYTES) {
+                    response.destroy();
+                    file.close();
+                    fs.unlink(destPath, () => {});
+                    reject(new Error(`Download exceeded ${MAX_DOWNLOAD_BYTES} bytes limit`));
+                }
+            });
             response.pipe(file);
             file.on('finish', () => { file.close(); resolve(); });
         }
 
-        request.on('error', (err) => {
-            fs.unlink(destPath, () => {});
-            reject(err);
-        });
+        (url.startsWith('https') ? https.get(url, handleResponse) : http.get(url, handleResponse))
+            .on('error', (err) => { fs.unlink(destPath, () => {}); reject(err); });
     });
 }
 

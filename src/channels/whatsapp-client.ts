@@ -83,11 +83,20 @@ function extFromMime(mime?: string): string {
     return map[mime] || `.${mime.split('/')[1] || 'bin'}`;
 }
 
+const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024; // 50 MB — SEC-010
+
 // Download media from a WhatsApp message and save to FILES_DIR
 async function downloadWhatsAppMedia(message: Message, queueMessageId: string): Promise<string | null> {
     try {
         const media = await message.downloadMedia();
         if (!media || !media.data) return null;
+
+        // SEC-010: reject oversized files before writing to disk
+        const byteLength = Buffer.byteLength(media.data, 'base64');
+        if (byteLength > MAX_DOWNLOAD_BYTES) {
+            log('WARN', `[SEC] WhatsApp media rejected — too large: ${byteLength} bytes`);
+            return null;
+        }
 
         const ext = message.type === MessageTypes.DOCUMENT && (message as any)._data?.filename
             ? path.extname((message as any)._data.filename)

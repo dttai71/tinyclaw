@@ -109,6 +109,7 @@ export const CLAUDE_MODEL_IDS: Record<string, string> = {
 };
 
 export const CODEX_MODEL_IDS: Record<string, string> = {
+    'gpt-5.1': 'gpt-5.1',
     'gpt-5.2': 'gpt-5.2',
     'gpt-5.3-codex': 'gpt-5.3-codex',
 };

@@ -110,10 +110,18 @@ function enqueueInternalMessage(
  */
 function collectFiles(response: string, fileSet: Set<string>): void {
     const fileRegex = /\[send_file:\s*([^\]]+)\]/g;
+    const allowedBase = path.resolve(FILES_DIR);
     let match: RegExpExecArray | null;
     while ((match = fileRegex.exec(response)) !== null) {
-        const filePath = match[1].trim();
-        if (fs.existsSync(filePath)) fileSet.add(filePath);
+        const rawPath = match[1].trim();
+        const resolved = path.resolve(rawPath);
+        // SEC-014: only allow files within FILES_DIR — prevents agent from
+        // exfiltrating arbitrary files (e.g. ~/.ssh/id_rsa, /etc/passwd)
+        if (!resolved.startsWith(allowedBase + path.sep) && resolved !== allowedBase) {
+            log('WARN', `[SEC] send_file blocked — path outside FILES_DIR: ${rawPath}`);
+            continue;
+        }
+        if (fs.existsSync(resolved)) fileSet.add(resolved);
     }
 }
 
